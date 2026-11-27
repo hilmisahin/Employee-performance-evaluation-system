@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: performance_db
+      POSTGRES_USER: performance_app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-local_dev_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U performance_app -d performance_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  web:
+    build: ./app
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:-local_dev_password}
+      SECRET_KEY: ${SECRET_KEY:-change-this-development-secret-before-deployment}
+      FLASK_ENV: production
+    ports:
+      - "${APP_PORT:-8080}:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  postgres_data:
