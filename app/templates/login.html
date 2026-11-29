@@ -1,1 +1,28 @@
-{% extends "base.html" %}{% block content %}<section class="card narrow"><a href="{{ url_for('index') }}" class="back-link">← Welcome</a><h1>Sign in</h1><p>Use your assigned employee account.</p><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Username<input name="username" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button>Sign in</button></form></section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}Sign in · PeopleFrame{% endblock %}
+{% block content %}
+<section class="auth-page">
+  <a class="auth-brand" href="{{ url_for('index') }}"><span class="brand-mark">P</span><span>People<span class="brand-light">Frame</span></span></a>
+  <div class="auth-heading"><p class="eyebrow">EMPLOYEE PERFORMANCE, WITH PURPOSE</p><h1>Employee Performance<br><span>Evaluation System</span></h1><p class="auth-subtitle">Clear feedback. Meaningful growth.</p></div>
+  <div class="auth-grid">
+    <aside class="auth-story">
+      <span class="story-kicker">A PEOPLE-FIRST WORKSPACE</span>
+      <div class="story-art" aria-hidden="true"><span class="art-orbit orbit-one"></span><span class="art-orbit orbit-two"></span><span class="art-spark">✳</span><span class="art-dot"></span></div>
+      <div class="story-copy"><p class="story-number">01 <span>— 03</span></p><h2>Make room<br>for better work.</h2><p>Bring reviews, goals, and progress into one considered space.</p></div>
+      <div class="story-footer"><span class="story-line"></span><span>Reflect · Recognize · Grow</span></div>
+    </aside>
+    <section class="auth-card">
+      <div class="form-heading"><p class="eyebrow">WELCOME BACK</p><h2>Sign in</h2><p>Enter your account details to continue.</p></div>
+      <form method="post" class="auth-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Username<input name="username" autocomplete="username" placeholder="Your username" required></label>
+        <label>Password<input type="password" name="password" autocomplete="current-password" placeholder="Your password" required></label>
+        <button class="button button-primary button-wide">Sign in <span aria-hidden="true">↗</span></button>
+      </form>
+      <p class="auth-switch">New to the workspace? <a href="{{ url_for('signup') }}">Create an account</a></p>
+      <p class="auth-privacy"><span>✳</span> Your account and performance information stay private.</p>
+    </section>
+  </div>
+  <footer class="auth-footer"><span>PEOPLEFRAME</span><span>Employee growth, thoughtfully managed</span><span>CMPE341 · GROUP 13</span></footer>
+</section>
+{% endblock %}

@@ -7,7 +7,7 @@ from functools import wraps
 import psycopg
 from psycopg import sql
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "local-only-change-me")
@@ -160,6 +160,51 @@ def index():
     if session.get("role") in {"admin", "hr", "reviewer"}:
         return redirect(url_for("admin_home"))
     return redirect(url_for("my_profile"))
+
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    if "user_id" in session:
+        return redirect(url_for("index"))
+    if request.method == "POST":
+        csrf_check()
+        username = request.form.get("username", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        password_confirm = request.form.get("password_confirm", "")
+
+        if len(username) < 3 or len(username) > 60:
+            flash("Username must be 3–60 characters.", "error")
+        elif "@" not in email or "." not in email.rsplit("@", 1)[-1]:
+            flash("Enter a valid work email address.", "error")
+        elif len(password) < 10:
+            flash("Password must be at least 10 characters.", "error")
+        elif password != password_confirm:
+            flash("Passwords do not match.", "error")
+        else:
+            try:
+                with get_db() as conn:
+                    employee = conn.execute("""
+                        SELECT e.employee_id, e.first_name, e.last_name
+                        FROM employee e
+                        LEFT JOIN user_account u USING (employee_id)
+                        WHERE LOWER(e.email) = %s AND u.user_id IS NULL
+                    """, (email,)).fetchone()
+                    if not employee:
+                        flash("Ask HR to create your employee profile before signing up.", "error")
+                    else:
+                        user = conn.execute("""
+                            INSERT INTO user_account (employee_id, username, password_hash, app_role)
+                            VALUES (%s, %s, %s, 'standard')
+                            RETURNING user_id
+                        """, (employee[0], username, generate_password_hash(password, method="pbkdf2:sha256:600000"))).fetchone()
+                        session.clear()
+                        session.update(user_id=user[0], employee_id=employee[0], username=username,
+                                       role="standard", display_name=f"{employee[1]} {employee[2]}",
+                                       csrf=secrets.token_urlsafe(24))
+                        return redirect(url_for("index"))
+            except psycopg.errors.UniqueViolation:
+                flash("That username or email is already registered.", "error")
+    return render_template("signup.html", csrf=session["csrf"])
 
 @app.route("/login", methods=["GET", "POST"])
 def login():

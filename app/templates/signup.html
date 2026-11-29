@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Create account · PeopleFrame{% endblock %}
+{% block content %}
+<section class="auth-page">
+  <a class="auth-brand" href="{{ url_for('index') }}"><span class="brand-mark">P</span><span>People<span class="brand-light">Frame</span></span></a>
+  <div class="auth-heading"><p class="eyebrow">EMPLOYEE PERFORMANCE, WITH PURPOSE</p><h1>Employee Performance<br><span>Evaluation System</span></h1><p class="auth-subtitle">Clear feedback. Meaningful growth.</p></div>
+  <div class="auth-grid">
+    <aside class="auth-story story-signup">
+      <span class="story-kicker">YOUR NEXT CHAPTER</span>
+      <div class="story-art" aria-hidden="true"><span class="art-orbit orbit-one"></span><span class="art-orbit orbit-two"></span><span class="art-spark">✳</span><span class="art-dot"></span></div>
+      <div class="story-copy"><p class="story-number">02 <span>— 03</span></p><h2>Growth starts<br>with a conversation.</h2><p>See your goals, feedback, and progress in one place.</p></div>
+      <div class="story-footer"><span class="story-line"></span><span>Reflect · Recognize · Grow</span></div>
+    </aside>
+    <section class="auth-card">
+      <div class="form-heading"><p class="eyebrow">JOIN YOUR WORKSPACE</p><h2>Create account</h2><p>Use the work email linked to your employee profile.</p></div>
+      <form method="post" class="auth-form">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Work email<input type="email" name="email" autocomplete="email" placeholder="name@company.com" required></label>
+        <label>Username<input name="username" autocomplete="username" minlength="3" maxlength="60" placeholder="Choose a username" required></label>
+        <div class="fields auth-passwords">
+          <label>Password<input type="password" name="password" autocomplete="new-password" minlength="10" placeholder="At least 10 characters" required></label>
+          <label>Confirm password<input type="password" name="password_confirm" autocomplete="new-password" minlength="10" placeholder="Repeat password" required></label>
+        </div>
+        <button class="button button-primary button-wide">Create account <span aria-hidden="true">↗</span></button>
+      </form>
+      <p class="auth-note">Your employee profile must be created by HR first. New accounts receive standard employee access.</p>
+      <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+      <p class="auth-privacy"><span>✳</span> Your account and performance information stay private.</p>
+    </section>
+  </div>
+  <footer class="auth-footer"><span>PEOPLEFRAME</span><span>Employee growth, thoughtfully managed</span><span>CMPE341 · GROUP 13</span></footer>
+</section>
+{% endblock %}

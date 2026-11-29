@@ -1,1 +1,15 @@
-{% extends "base.html" %}{% block content %}<section class="welcome card"><p class="eyebrow">EMPLOYEE PERFORMANCE EVALUATION</p><h1>Welcome to your employee workspace</h1><p>Review performance, follow goals, and manage evaluation records in one place.</p><a class="button welcome-button" href="{{ url_for('login') }}">Continue to sign in →</a></section>{% endblock %}
+{% extends "base.html" %}
+{% block title %}PeopleFrame · Employee Performance{% endblock %}
+{% block content %}
+<section class="auth-page welcome-page">
+  <a class="auth-brand" href="{{ url_for('index') }}"><span class="brand-mark">P</span><span>People<span class="brand-light">Frame</span></span></a>
+  <div class="welcome-hero">
+    <p class="eyebrow">EMPLOYEE PERFORMANCE, WITH PURPOSE</p>
+    <h1>Employee Performance<br><span>Evaluation System</span></h1>
+    <p class="auth-subtitle">A thoughtful space for feedback, goals, and growth.</p>
+    <div class="welcome-actions"><a class="button button-primary" href="{{ url_for('login') }}">Sign in <span aria-hidden="true">↗</span></a><a class="button button-outline" href="{{ url_for('signup') }}">Create account</a></div>
+  </div>
+  <div class="welcome-ribbon"><span>01 <b>Feedback</b></span><i></i><span>02 <b>Goals</b></span><i></i><span>03 <b>Growth</b></span></div>
+  <footer class="auth-footer"><span>PEOPLEFRAME</span><span>Employee growth, thoughtfully managed</span><span>CMPE341 · GROUP 13</span></footer>
+</section>
+{% endblock %}
