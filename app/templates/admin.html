@@ -1,1 +1,13 @@
-{% extends "base.html" %}{% block content %}<section class="welcome-card"><p class="eyebrow">{{ session.get('role')|upper }} WORKSPACE</p><h1>{% if session.get('role') == 'admin' %}Administrator workspace{% elif session.get('role') == 'hr' %}HR workspace{% else %}Reviewer workspace{% endif %}</h1><p>{% if session.get('role') == 'admin' %}Manage all project records.{% elif session.get('role') == 'hr' %}Manage departments and HR reference records; review evaluations and goals.{% else %}Review your direct reports and manage their evaluations and goals.{% endif %} Choose an allowed section from the menu.</p></section>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<div class="dashboard-topline"><div><p class="eyebrow">YOUR WORKSPACE · {{ session.get('role')|upper }}</p><h1>{% if session.get('role') == 'admin' %}Administrator overview{% elif session.get('role') == 'hr' %}HR overview{% else %}Reviewer overview{% endif %}</h1><p class="page-subtitle">A clear view of your people, reviews, and goals.</p></div><span class="today-mark">CMPE341 · GROUP 13</span></div>
+<section class="stats-grid" aria-label="Workspace summary">
+  {% for stat in stats %}<article class="stat-card {{ stat.tone }}"><div class="stat-top"><span>{{ stat.label }}</span><span class="stat-icon">{% if loop.index == 1 %}◎{% elif loop.index == 2 %}⌂{% elif loop.index == 3 %}◷{% else %}✳{% endif %}</span></div><strong>{{ stat.value }}</strong><p>{{ 'Across the workspace' if session.get('role') != 'reviewer' or loop.index != 1 else 'Assigned to you' }}</p></article>{% endfor %}
+</section>
+<div class="dashboard-grid">
+  <section class="card quick-actions-card"><div class="section-heading"><div><p class="eyebrow">QUICK ACCESS</p><h2>Workspace tools</h2></div><span class="section-mark">↗</span></div>
+    <div class="quick-actions">{% for key,cfg in entities.items() %}<a class="quick-action" href="{{ url_for('entity_list',entity=key) }}"><span class="quick-action-icon">{{ loop.index }}</span><span><strong>{{ cfg.table.replace('_',' ').title() }}</strong><small>{% if key in ['departments','employees','periods','criteria'] and session.get('role') in ['admin','hr'] %}Manage records{% elif key in ['evaluations','goals'] and session.get('role') == 'reviewer' %}Review direct reports{% else %}View records{% endif %}</small></span><span class="quick-arrow">↗</span></a>{% endfor %}</div>
+  </section>
+  <aside class="card focus-card"><p class="eyebrow">A MOMENT TO FOCUS</p><span class="focus-flower">✳</span><h2>Keep progress moving.</h2><p>{{ active_goal_count }} goals are still in progress. Small, consistent check-ins help turn plans into outcomes.</p><div class="focus-foot"><span class="focus-line"></span><span>Reflect · Recognize · Grow</span></div></aside>
+</div>
+{% endblock %}

@@ -16,20 +16,28 @@ app.secret_key = os.environ.get("SECRET_KEY", "local-only-change-me")
 ENTITIES = {
     "departments": {"table": "department", "pk": "department_id", "fields": [("name","Name","text"),("cost_center","Cost center","text")]},
     "employees": {"table": "employee", "pk": "employee_id", "fields": [
-        ("department_id","Department ID","number"),("manager_id","Manager ID (optional)","number"),
+        ("department_id","Department (ID — name)","select"),("manager_id","Manager (optional)","select"),
         ("first_name","First name","text"),("last_name","Last name","text"),("email","Email","email"),
         ("job_title","Job title","text"),("hire_date","Hire date","date"),("employment_status","Status","select")]},
     "periods": {"table": "evaluation_period", "pk": "period_id", "fields": [
-        ("name","Name","text"),("start_date","Start date","date"),("end_date","End date","date"),("status","Status","text")]},
+        ("name","Name","text"),("start_date","Start date","date"),("end_date","End date","date"),("status","Status","select")]},
     "criteria": {"table": "criterion", "pk": "criterion_id", "fields": [
-        ("name","Name","text"),("description","Description","textarea"),("weight","Weight (%)","number"),("is_active","Active (true/false)","text")]},
+        ("name","Name","text"),("description","Description","textarea"),("weight","Weight (%)","number"),("is_active","Active","select")]},
     "evaluations": {"table": "evaluation", "pk": "evaluation_id", "fields": [
-        ("employee_id","Employee ID","number"),("reviewer_id","Reviewer ID","number"),("period_id","Period ID","number"),
-        ("submitted_at","Submitted at (optional ISO timestamp)","text"),("status","Status","text"),("overall_comment","Comment","textarea")]},
+        ("employee_id","Employee (ID — name)","select"),("reviewer_id","Reviewer (ID — name)","select"),("period_id","Period (ID — name)","select"),
+        ("submitted_at","Submitted at (optional ISO timestamp)","text"),("status","Status","select"),("overall_comment","Comment","textarea")]},
     "goals": {"table": "goal", "pk": "goal_id", "fields": [
-        ("employee_id","Employee ID","number"),("period_id","Period ID","number"),("title","Title","text"),
+        ("employee_id","Employee (ID — name)","select"),("period_id","Period (ID — name)","select"),("title","Title","text"),
         ("description","Description","textarea"),("target_date","Target date","date"),
-        ("completion_percent","Completion (%)","number"),("status","Status","text")]},
+        ("completion_percent","Completion (%)","number"),("status","Status","select")]},
+}
+
+STATUS_CHOICES = {
+    "employees": ("employment_status", [("active", "Working"), ("on_leave", "On leave"), ("terminated", "Terminated")]),
+    "criteria": ("is_active", [("true", "Active"), ("false", "Inactive")]),
+    "periods": ("status", [("planned", "Planned"), ("open", "Open"), ("closed", "Closed")]),
+    "evaluations": ("status", [("draft", "Draft"), ("submitted", "Submitted"), ("acknowledged", "Acknowledged")]),
+    "goals": ("status", [("not_started", "Not started"), ("in_progress", "In progress"), ("completed", "Completed"), ("deferred", "Deferred")]),
 }
 
 ROLE_PERMISSIONS = {
@@ -249,13 +257,36 @@ def my_profile():
             WHERE ev.employee_id=%s GROUP BY p.name,ev.status,ev.submitted_at ORDER BY p.name
         """, (session["employee_id"],)).fetchall()
         goals = conn.execute("SELECT title,completion_percent,status,target_date FROM goal WHERE employee_id=%s ORDER BY target_date", (session["employee_id"],)).fetchall()
-    return render_template("profile.html", employee=employee, evaluations=evaluations, goals=goals)
+    averages = [float(row[3]) for row in evaluations
+                if row[3] is not None and row[1] in {"submitted", "acknowledged"}]
+    profile_average = round(sum(averages) / len(averages), 2) if averages else None
+    goal_average = round(sum(row[1] for row in goals) / len(goals)) if goals else 0
+    return render_template("profile.html", employee=employee, evaluations=evaluations, goals=goals,
+                           profile_average=profile_average, goal_average=goal_average)
 
 @app.get("/admin")
 @role_required("admin", "hr", "reviewer")
 def admin_home():
     allowed = ROLE_PERMISSIONS.get(session.get("role"), {})
-    return render_template("admin.html", entities={key: ENTITIES[key] for key in allowed})
+    role = session.get("role")
+    with get_db() as conn:
+        if role == "reviewer":
+            employee_count = conn.execute("SELECT COUNT(*) FROM employee WHERE manager_id=%s", (session["employee_id"],)).fetchone()[0]
+            pending_count = conn.execute("SELECT COUNT(*) FROM evaluation WHERE reviewer_id=%s AND status='draft'", (session["employee_id"],)).fetchone()[0]
+            active_goal_count = conn.execute("SELECT COUNT(*) FROM goal g JOIN employee e USING(employee_id) WHERE e.manager_id=%s AND g.status <> 'completed'", (session["employee_id"],)).fetchone()[0]
+        else:
+            employee_count = conn.execute("SELECT COUNT(*) FROM employee").fetchone()[0]
+            pending_count = conn.execute("SELECT COUNT(*) FROM evaluation WHERE status='draft'").fetchone()[0]
+            active_goal_count = conn.execute("SELECT COUNT(*) FROM goal WHERE status <> 'completed'").fetchone()[0]
+        department_count = conn.execute("SELECT COUNT(*) FROM department").fetchone()[0]
+        open_period_count = conn.execute("SELECT COUNT(*) FROM evaluation_period WHERE status='open'").fetchone()[0]
+    stats = [
+        {"label": "Employees" if role != "reviewer" else "Direct reports", "value": employee_count, "tone": "sage"},
+        {"label": "Departments", "value": department_count, "tone": "clay"},
+        {"label": "Open review cycles", "value": open_period_count, "tone": "gold"},
+        {"label": "Pending evaluations", "value": pending_count, "tone": "plum"},
+    ]
+    return render_template("admin.html", entities={key: ENTITIES[key] for key in allowed}, stats=stats, active_goal_count=active_goal_count)
 
 @app.route("/admin/<entity>", methods=["GET","POST"])
 @role_required("admin", "hr", "reviewer")
@@ -332,6 +363,9 @@ def entity_list(entity):
     if edit_id and not can_write:
         abort(403)
     edit_row=None
+    select_options = {}
+    reference_names = {}
+    status_filter_field, status_filter_options = STATUS_CHOICES.get(entity, (None, []))
     with get_db() as conn:
         scope = sql.SQL("")
         scope_params = ()
@@ -346,7 +380,47 @@ def entity_list(entity):
             edit_row=conn.execute(sql.SQL("SELECT {} FROM {} WHERE TRUE{} AND {}=%s").format(sql.SQL(",").join(map(sql.Identifier,field_names)),sql.Identifier(table),scope,sql.Identifier(pk)),(*scope_params,edit_id)).fetchone()
             if not edit_row:
                 abort(404)
-    return render_template("entity.html", entity=entity, cfg=cfg, rows=rows, edit_id=edit_id, edit_row=edit_row, csrf=session["csrf"], can_write=can_write, can_delete=can_delete)
+
+        if entity == "employees":
+            departments = conn.execute("SELECT department_id, name FROM department ORDER BY name").fetchall()
+            managers = conn.execute("SELECT employee_id, first_name, last_name FROM employee WHERE employee_id <> %s ORDER BY first_name,last_name", (edit_id or 0,)).fetchall()
+            select_options["department_id"] = [(r[0], f"{r[0]} — {r[1]}") for r in departments]
+            select_options["manager_id"] = [(r[0], f"{r[0]} — {r[1]} {r[2]}") for r in managers]
+            reference_names["department_id"] = {r[0]: r[1] for r in departments}
+            reference_names["manager_id"] = {r[0]: f"{r[1]} {r[2]}" for r in conn.execute("SELECT employee_id,first_name,last_name FROM employee").fetchall()}
+        elif entity in {"evaluations", "goals"}:
+            employee_sql = "SELECT employee_id,first_name,last_name FROM employee"
+            employee_params = ()
+            if role == "reviewer":
+                employee_sql += " WHERE manager_id=%s"
+                employee_params = (session["employee_id"],)
+            employee_sql += " ORDER BY first_name,last_name"
+            people = conn.execute(employee_sql, employee_params).fetchall()
+            periods = conn.execute("SELECT period_id,name FROM evaluation_period ORDER BY start_date DESC").fetchall()
+            people_options = [(r[0], f"{r[0]} — {r[1]} {r[2]}") for r in people]
+            select_options["employee_id"] = people_options
+            select_options["period_id"] = [(r[0], f"{r[0]} — {r[1]}") for r in periods]
+            if entity == "evaluations" and role != "reviewer":
+                reviewers = conn.execute("SELECT employee_id,first_name,last_name FROM employee ORDER BY first_name,last_name").fetchall()
+                select_options["reviewer_id"] = [(r[0], f"{r[0]} — {r[1]} {r[2]}") for r in reviewers]
+                reference_names["reviewer_id"] = {r[0]: f"{r[1]} {r[2]}" for r in reviewers}
+            reference_names["employee_id"] = {r[0]: f"{r[1]} {r[2]}" for r in conn.execute("SELECT employee_id,first_name,last_name FROM employee").fetchall()}
+            reference_names["period_id"] = {r[0]: r[1] for r in periods}
+
+        if status_filter_field:
+            select_options[status_filter_field] = status_filter_options
+    display_rows = []
+    for row in rows:
+        display_row = list(row)
+        for index, name in enumerate(field_names, start=1):
+            if name in reference_names and row[index] is not None:
+                display_row[index] = f"{row[index]} — {reference_names[name].get(row[index], 'Unknown')}"
+        display_rows.append(display_row)
+    status_column = field_names.index(status_filter_field) + 1 if status_filter_field else None
+    return render_template("entity.html", entity=entity, cfg=cfg, rows=display_rows, edit_id=edit_id, edit_row=edit_row,
+                           csrf=session["csrf"], can_write=can_write, can_delete=can_delete,
+                           select_options=select_options, status_filter_field=status_filter_field,
+                           status_filter_options=status_filter_options, status_column=status_column)
 
 @app.errorhandler(403)
 def forbidden(_):

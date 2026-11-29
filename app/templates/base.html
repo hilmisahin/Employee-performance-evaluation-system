@@ -11,22 +11,22 @@
 {% if session.get('user_id') %}
 <header class="topbar">
   <a class="brand" href="/"><span class="brand-mark">P</span><span>People<span class="brand-light">Frame</span></span></a>
-  <div class="topbar-account"><span>{{ session.get('display_name') }} <i>·</i> {{ session.get('role')|title }}</span>
+  <div class="topbar-account"><div class="account-meta"><strong class="account-name">{{ session.get('display_name') }}</strong><span class="account-role">{{ session.get('role')|title }}</span></div>
     <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ session.get('csrf') }}"><button class="button button-quiet">Sign out</button></form>
   </div>
 </header>
 <div class="app-layout">
   <aside class="sidebar">
     <p class="nav-heading">WORKSPACE</p>
-    <a href="{{ url_for('index') }}" class="nav-link">Overview</a>
+    <a href="{{ url_for('index') }}" class="nav-link {{ 'active' if request.path == url_for('index') or request.path == url_for('admin_home') else '' }}"><span class="nav-icon">⌂</span>Overview</a>
     {% if session.get('role') in ['admin','hr','reviewer'] %}
       <p class="nav-heading">{{ session.get('role')|upper }} TOOLS</p>
-      {% for key,cfg in nav_entities.items() %}<a href="{{ url_for('entity_list',entity=key) }}" class="nav-link">{{ cfg.table.replace('_',' ').title() }}</a>{% endfor %}
+      {% for key,cfg in nav_entities.items() %}<a href="{{ url_for('entity_list',entity=key) }}" class="nav-link {{ 'active' if request.path == url_for('entity_list',entity=key) else '' }}"><span class="nav-icon">{{ loop.index }}</span>{{ cfg.table.replace('_',' ').title() }}</a>{% endfor %}
     {% else %}
       <p class="nav-heading">MY SPACE</p>
-      <a href="{{ url_for('my_profile') }}" class="nav-link">My profile</a>
-      <a href="{{ url_for('my_profile') }}#evaluations" class="nav-link">Evaluations</a>
-      <a href="{{ url_for('my_profile') }}#goals" class="nav-link">Goals</a>
+      <a href="{{ url_for('my_profile') }}" class="nav-link {{ 'active' if request.path == url_for('my_profile') else '' }}"><span class="nav-icon">P</span>My profile</a>
+      <a href="{{ url_for('my_profile') }}#evaluations" class="nav-link"><span class="nav-icon">E</span>Evaluations</a>
+      <a href="{{ url_for('my_profile') }}#goals" class="nav-link"><span class="nav-icon">G</span>Goals</a>
     {% endif %}
     <div class="sidebar-note"><span class="sidebar-note-mark">✳</span><p>Progress grows with thoughtful feedback.</p></div>
   </aside>
@@ -36,5 +36,27 @@
   {% block content %}{% endblock %}
 </main>
 {% if session.get('user_id') %}</div>{% endif %}
+<script>
+document.querySelectorAll('[data-filter-toolbar]').forEach((toolbar) => {
+  const table = document.getElementById(toolbar.dataset.filterToolbar);
+  if (!table) return;
+  const search = toolbar.querySelector('[data-table-search]');
+  const status = toolbar.querySelector('[data-table-status]');
+  const statusColumn = Number(toolbar.dataset.statusColumn || -1);
+  const filterRows = () => {
+    const query = (search?.value || '').trim().toLocaleLowerCase();
+    const selectedStatus = (status?.value || '').toLocaleLowerCase();
+    table.querySelectorAll('tbody tr').forEach((row) => {
+      const matchesText = !query || row.innerText.toLocaleLowerCase().includes(query);
+      const statusTag = row.querySelector('[data-status-value]');
+      const cellStatus = statusTag ? statusTag.dataset.statusValue : (statusColumn >= 0 ? (row.cells[statusColumn]?.innerText || '').trim().toLocaleLowerCase() : '');
+      const matchesStatus = !selectedStatus || cellStatus === selectedStatus;
+      row.hidden = !(matchesText && matchesStatus);
+    });
+  };
+  search?.addEventListener('input', filterRows);
+  status?.addEventListener('change', filterRows);
+});
+</script>
 </body>
 </html>

@@ -1,3 +1,51 @@
-{% extends "base.html" %}{% block content %}<p><a href="{{ url_for('admin_home') }}">← Workspace</a></p><h1>{{ cfg.table.replace('_',' ').title() }}</h1>{% if can_write %}<section class="card"><h2>{{ 'Update record' if edit_id else 'Add record' }}</h2><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="save">{% if edit_id %}<input type="hidden" name="id" value="{{ edit_id }}">{% endif %}
-<div class="fields">{% for name,label,kind in cfg.fields %}<label>{{ label }}{% if entity == 'evaluations' and name == 'reviewer_id' and session.get('role') == 'reviewer' %}<input type="hidden" name="reviewer_id" value="{{ session.get('employee_id') }}"><span>{{ session.get('display_name') }} (your reviewer account)</span>{% elif kind == 'textarea' %}<textarea name="{{ name }}" rows="3">{{ edit_row[loop.index0] if edit_row else '' }}</textarea>{% elif kind == 'select' and name == 'employment_status' %}<select name="{{ name }}">{% for value,caption in [('active','Working'),('on_leave','On leave'),('terminated','Terminated')] %}<option value="{{ value }}" {% if edit_row and edit_row[loop.index0] == value %}selected{% endif %}>{{ caption }}</option>{% endfor %}</select>{% else %}<input type="{{ kind }}" name="{{ name }}" value="{{ edit_row[loop.index0] if edit_row and edit_row[loop.index0] is not none else '' }}" {% if name.endswith('_id') %}min="1" step="1"{% elif kind not in ['text'] %}step="any"{% endif %}>{% endif %}</label>{% endfor %}</div><button>Save</button>{% if edit_id %}<a class="button secondary" href="{{ url_for('entity_list',entity=entity) }}">Cancel</a>{% endif %}</form></section>{% endif %}
-<section class="card"><h2>{{ 'Records' if can_write else 'View records' }}</h2><div class="scroll"><table><thead><tr><th>ID</th>{% for f in cfg.fields %}<th>{{ f[1] }}</th>{% endfor %}{% if can_write %}<th>Actions</th>{% endif %}</tr></thead><tbody>{% for row in rows %}<tr><td>{{ row[0] }}</td>{% for v in row[1:] %}<td>{{ v if v is not none else '—' }}</td>{% endfor %}{% if can_write %}<td class="actions">{% if can_write %}<a href="{{ url_for('entity_list',entity=entity,edit=row[0]) }}">Edit</a>{% endif %}{% if can_delete %}<form method="post" onsubmit="return confirm('Delete this record?');"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ row[0] }}"><button class="danger">Delete</button></form>{% endif %}</td>{% endif %}</tr>{% else %}<tr><td colspan="{{ cfg.fields|length + (2 if can_write else 1) }}">No records.</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<div class="page-crumb"><a class="crumb-link" href="{{ url_for('admin_home') }}">← Workspace</a><span>RECORD MANAGEMENT</span></div>
+<div class="page-title-row"><div><p class="eyebrow">{{ session.get('role')|upper }} WORKSPACE</p><h1>{{ cfg.table.replace('_',' ').title() }}</h1><p class="page-subtitle">View and manage {{ cfg.table.replace('_',' ') }} records.</p></div><span class="record-count">{{ rows|length }} records</span></div>
+{% if can_write %}
+<section class="card form-card">
+  <div class="section-heading"><div><p class="eyebrow">{{ 'EDIT DETAILS' if edit_id else 'NEW ENTRY' }}</p><h2>{{ 'Update record' if edit_id else 'Add record' }}</h2></div><span class="section-mark">✳</span></div>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="save">
+    {% if edit_id %}<input type="hidden" name="id" value="{{ edit_id }}">{% endif %}
+    <div class="fields">
+      {% for name,label,kind in cfg.fields %}
+        {% set field_index = loop.index0 %}
+        <label>{{ label }}
+          {% if entity == 'evaluations' and name == 'reviewer_id' and session.get('role') == 'reviewer' %}
+            <input type="hidden" name="reviewer_id" value="{{ session.get('employee_id') }}"><span class="field-hint">{{ session.get('display_name') }} — ID: {{ session.get('employee_id') }}</span>
+          {% elif name in select_options %}
+            <select name="{{ name }}" {% if name != 'manager_id' %}required{% endif %}>
+              {% if name == 'manager_id' %}<option value="">No manager</option>{% else %}<option value="">Choose {{ label|lower }}</option>{% endif %}
+              {% for option_value,option_label in select_options[name] %}<option value="{{ option_value }}" {% if edit_row and edit_row[field_index]|string|lower == option_value|string|lower %}selected{% endif %}>{{ option_label }}</option>{% endfor %}
+            </select>
+          {% elif kind == 'textarea' %}
+            <textarea name="{{ name }}" rows="3">{{ edit_row[field_index] if edit_row else '' }}</textarea>
+          {% else %}
+            <input type="{{ kind }}" name="{{ name }}" value="{{ edit_row[field_index] if edit_row and edit_row[field_index] is not none else '' }}" {% if name.endswith('_id') %}min="1" step="1"{% elif kind not in ['text'] %}step="any"{% endif %}>
+          {% endif %}
+        </label>
+      {% endfor %}
+    </div>
+    <div class="form-actions"><button class="button button-primary">{{ 'Save changes' if edit_id else 'Add record' }} <span aria-hidden="true">↗</span></button>{% if edit_id %}<a class="button button-outline" href="{{ url_for('entity_list',entity=entity) }}">Cancel</a>{% endif %}</div>
+  </form>
+</section>
+{% endif %}
+<section class="card records-card">
+  <div class="section-heading"><div><p class="eyebrow">DIRECTORY</p><h2>{{ 'Records' if can_write else 'View records' }}</h2></div></div>
+  <div class="table-tools" data-filter-toolbar="records-table" data-status-column="{{ status_column if status_column is not none else -1 }}">
+    <label class="search-field"><span>⌕</span><input type="search" data-table-search placeholder="Search records"></label>
+    {% if status_filter_field %}<label class="filter-field"><span>Status</span><select data-table-status><option value="">All statuses</option>{% for status_value,status_label in status_filter_options %}<option value="{{ status_value }}">{{ status_label }}</option>{% endfor %}</select></label>{% endif %}
+  </div>
+  <div class="scroll"><table id="records-table"><thead><tr><th>ID</th>{% for f in cfg.fields %}<th>{{ f[1] }}</th>{% endfor %}{% if can_write %}<th>Actions</th>{% endif %}</tr></thead><tbody>
+    {% for row in rows %}<tr><td><span class="id-tag">{{ row[0] }}</span></td>
+      {% for f in cfg.fields %}{% set value = row[loop.index] %}<td>
+        {% if f[0] == 'is_active' %}<span class="status-chip {{ 'active' if value else 'inactive' }}" data-status-value="{{ 'true' if value else 'false' }}">{{ 'Active' if value else 'Inactive' }}</span>
+        {% elif f[0] in ['employment_status','status'] %}<span class="status-chip {{ value|string|lower|replace('_','-') }}" data-status-value="{{ value|string|lower }}">{{ value|string|replace('_',' ')|title }}</span>
+        {% else %}{{ value if value is not none else '—' }}{% endif %}
+      </td>{% endfor %}
+      {% if can_write %}<td class="actions"><a class="action-link" href="{{ url_for('entity_list',entity=entity,edit=row[0]) }}">Edit</a>{% if can_delete %}<form method="post" onsubmit="return confirm('Delete this record?');"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ row[0] }}"><button class="danger">Delete</button></form>{% endif %}</td>{% endif %}
+    </tr>{% else %}<tr><td colspan="{{ cfg.fields|length + (2 if can_write else 1) }}" class="empty-row">No records found.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}
