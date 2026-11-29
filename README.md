@@ -17,22 +17,41 @@ Requirements: Docker Engine with the Compose plugin.
 
 On first startup, PostgreSQL initializes from db/init.sql, including tables, constraints, and sample data. The database volume preserves data. To reset the local database and re-run initialization, use docker compose down -v followed by docker compose up --build; this deletes the local database volume.
 
+For DBeaver on the same computer, create a PostgreSQL connection with Host `localhost`, Port `5433`, Database `performance_db`, Username `performance_app`, and Password `local_dev_password` unless `DB_PASSWORD` is set in `.env`. PostgreSQL is bound to `127.0.0.1`, so it is available locally but not to other machines. Port 5433 avoids conflicts with a local PostgreSQL server using 5432.
+
 ## Demonstration accounts
 
 | Role | Username | Password |
 |---|---|---|
-| Admin / HR Manager | hr.admin | AdminDemo!2026 |
-| Standard employee | mert | UserDemo!2026 |
+| Admin | hilmi (Hilmi Şahin) | adminhilmi123 |
+| Admin | ozlem (Özlem Çakır) | adminözlem123 |
+| Admin | duygu (Duygu Yıldız) | adminduygu123 |
+| Admin | ata (Ata İlkem Taşpınar) | adminata123 |
+| HR manager | hr_demo | hrDemo2026! |
+| Reviewer / manager | reviewer_demo | reviewerDemo2026! |
+| Standard employee | employee_demo | employeeDemo2026! |
 
-The sample password hashes are stored in PostgreSQL, not plaintext. Change all demo credentials and secrets before exposing a deployment to the public internet. Standard users can see only their own profile, evaluations, and goals. Admins can create, update, and delete department, employee, period, criterion, evaluation, and goal records. Evaluation score details are loaded by the seed script and used by reports; the current interface does not expose score editing or account management.
+The application implements four roles with different permissions. Admins manage all supported entities. HR managers manage departments, employees, periods, and criteria, and can view evaluations and goals. Reviewers can view their direct reports and reference records, and create or update evaluations and goals for direct reports; they cannot delete those records. Standard employees can view only their own profile, evaluation summaries, and goals. Evaluation score editing and account management are not included in the web interface.
+
+The sample password hashes are stored in PostgreSQL, not plaintext. All listed passwords are coursework demo credentials; replace them and the fallback secrets before any public deployment that contains real information.
+
+For an existing database volume, start the Compose stack and run this once from the project root to add the three role demo accounts without deleting existing records:
+
+```sh
+docker compose exec -T db psql -U performance_app -d performance_db < db/add_four_roles.sql
+```
 
 ## Project structure
 
-- db/init.sql — schema, constraints, and at least three sample records per relation.
+- db/init.sql — schema, constraints, sample records, and demo accounts for all four roles on a fresh database.
+- db/add_four_roles.sql — adds the HR, reviewer, and standard demo accounts to an already initialized database without resetting its volume.
+- db/update_admin_accounts.sql — applies the account and employee-name changes to an existing database without resetting its volume.
+- db/change_admin_passwords.sql — updates the four admin passwords in an existing database without resetting its volume.
+- db/change_demo_passwords.sql — updates the HR, reviewer, and standard demo passwords in an existing database without resetting its volume.
 - db/queries.sql — three required multi-table, grouped, and subquery examples.
 - app/app.py — authentication, authorization, profile view, and allowlisted admin CRUD.
 - app/templates/ and app/static/ — responsive interface assets.
-- docker-compose.yml — PostgreSQL and web services.
+- docker-compose.yml — PostgreSQL and web services; PostgreSQL is published on localhost:5433 only for DBeaver access.
 
 ## Cloud deployment guide
 

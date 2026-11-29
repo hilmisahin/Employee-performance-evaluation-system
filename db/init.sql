@@ -19,7 +19,7 @@ CREATE TABLE user_account (
   employee_id INTEGER NOT NULL UNIQUE REFERENCES employee(employee_id) ON UPDATE CASCADE ON DELETE CASCADE,
   username VARCHAR(60) NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
-  app_role VARCHAR(20) NOT NULL CHECK (app_role IN ('admin','standard')),
+  app_role VARCHAR(20) NOT NULL CHECK (app_role IN ('admin','hr','reviewer','standard')),
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -73,14 +73,21 @@ INSERT INTO department (department_id,name,cost_center) VALUES
 INSERT INTO employee (employee_id,department_id,manager_id,first_name,last_name,email,job_title,hire_date,employment_status) VALUES
 (1,1,NULL,'Aylin','Demir','aylin.demir@example.edu','Engineering Manager','2021-03-15','active'),
 (2,1,1,'Mert','Yilmaz','mert.yilmaz@example.edu','Software Engineer','2023-06-01','active'),
-(3,2,NULL,'Selin','Kaya','selin.kaya@example.edu','HR Manager','2020-11-10','active'),
-(4,3,NULL,'Emre','Arslan','emre.arslan@example.edu','Sales Specialist','2022-02-21','active');
+(3,2,NULL,'Hilmi','Şahin','hilmi.sahin@example.edu','HR Administrator','2020-11-10','active'),
+(4,3,NULL,'Emre','Arslan','emre.arslan@example.edu','Sales Specialist','2022-02-21','active'),
+(5,2,NULL,'Özlem','Çakır','ozlem.cakir@example.edu','HR Administrator','2021-09-01','active'),
+(6,2,NULL,'Duygu','Yıldız','duygu.yildiz@example.edu','HR Administrator','2022-02-01','active'),
+(7,2,NULL,'Ata İlkem','Taşpınar','ata.taspinar@example.edu','HR Administrator','2022-08-15','active'),
+(8,2,NULL,'HR','Coordinator','hr.coordinator@example.edu','HR Coordinator','2024-01-15','active');
 
 INSERT INTO user_account (user_id,employee_id,username,password_hash,app_role) VALUES
-(1,3,'hr.admin','pbkdf2:sha256:600000$cmpe341adminsalt$288d6602d139861bf30b99d770da5f06e7185a9c90696eb9b62f8bdc5d15aa7a','admin'),
-(2,2,'mert','pbkdf2:sha256:600000$cmpe341usersalt$175e4ef3b55cebcb907ab96db427234d01fd5ffdc0037ac52d0811333771269e','standard'),
-(3,1,'aylin','pbkdf2:sha256:600000$cmpe341usersalt$175e4ef3b55cebcb907ab96db427234d01fd5ffdc0037ac52d0811333771269e','standard'),
-(4,4,'emre','pbkdf2:sha256:600000$cmpe341usersalt$175e4ef3b55cebcb907ab96db427234d01fd5ffdc0037ac52d0811333771269e','standard');
+(1,3,'hilmi','pbkdf2:sha256:600000$axh6YnBVw7LdzE0i$2d6e7b93fe3799845e556722bba15d994db4b17d728eccf138a8086a605a8691','admin'),
+(2,5,'ozlem','pbkdf2:sha256:600000$8OtQlA8WGrJYqRSP$255277e96b545ce00bf7d473a2e7b39f81e1b028fe9a389882353a278cff1cb0','admin'),
+(3,6,'duygu','pbkdf2:sha256:600000$ScDKNTjvtmXme8n0$7b019f1e62abf64e935192190cefc08b67b01b93dfaeb16050d09b8863375e4b','admin'),
+(4,7,'ata','pbkdf2:sha256:600000$RLhs4LzgvRwVYVeU$e59b27128837be073d3b90cc9b4347219cff5125c9b1be54b28984b41aa1df57','admin'),
+(5,1,'reviewer_demo','pbkdf2:sha256:600000$IzWpghsgLDjYyzad$1a19358cefb0e10ca642b9443d2d64ea7663e7598238843300b4e28bcbea90ea','reviewer'),
+(6,2,'employee_demo','pbkdf2:sha256:600000$6kZ6Q2x9yoUUSV6O$033547983a0f7b0512e737c31178a19043bbb49c59ff02a2156a6ddd994f192c','standard'),
+(7,8,'hr_demo','pbkdf2:sha256:600000$r2X6BzGNjTRXjk0b$109be6f57193f017aaa8653ab906d9c0b3c1de4f5e7da10f85753512db76d20d','hr');
 
 INSERT INTO evaluation_period (period_id,name,start_date,end_date,status) VALUES
 (1,'2026 H1','2026-01-01','2026-06-30','closed'),
