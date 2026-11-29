@@ -4,8 +4,8 @@ CMPE341 Database Design and Management project for Fall 2026. The application is
 
 ## Repository
 
-- Repository name: `employee-performance-evaluation-system-group-13`
-- GitHub: [hilmisahin/employee-performance-evaluation-system-group-13](https://github.com/hilmisahin/employee-performance-evaluation-system-group-13)
+- Repository name: `Employee-performance-evaluation-system-group-13`
+- GitHub: [hilmisahin/Employee-performance-evaluation-system-group-13](https://github.com/hilmisahin/Employee-performance-evaluation-system-group-13)
 - Visibility: Public
 - Team members are added as collaborators in the repository settings.
 
@@ -33,8 +33,8 @@ The interface does not include evaluation score editing or account management.
 Requirements: Docker Engine and the Docker Compose plugin.
 
 ```sh
-git clone https://github.com/hilmisahin/employee-performance-evaluation-system-group-13.git
-cd employee-performance-evaluation-system-group-13
+git clone https://github.com/hilmisahin/Employee-performance-evaluation-system-group-13.git
+cd Employee-performance-evaluation-system-group-13
 docker compose up
 ```
 
@@ -80,8 +80,8 @@ The following steps deploy the application to an Ubuntu virtual machine.
 5. Clone the repository on the VM:
 
    ```sh
-   git clone https://github.com/hilmisahin/employee-performance-evaluation-system-group-13.git
-   cd employee-performance-evaluation-system-group-13
+   git clone https://github.com/hilmisahin/Employee-performance-evaluation-system-group-13.git
+   cd Employee-performance-evaluation-system-group-13
    ```
 
 6. Create a `.env` file with unique, strong `DB_PASSWORD` and `SECRET_KEY` values. Keep `.env` out of Git and set `APP_PORT=8080`.
