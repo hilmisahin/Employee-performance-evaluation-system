@@ -6,29 +6,33 @@
   <meta name="theme-color" content="#252a24">
   <title>{% block title %}Employee Performance Evaluation System{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brand-mark.svg') }}">
 </head>
 <body>
 {% if session.get('user_id') %}
 <header class="topbar">
-  <a class="brand" href="/"><span class="brand-mark">P</span><span>People<span class="brand-light">Frame</span></span></a>
+  <a class="brand" href="/"><img class="brand-mark" src="{{ url_for('static', filename='brand-mark.svg') }}" alt=""><span>People<span class="brand-light">Frame</span></span></a>
+  <div class="topbar-actions"><a class="notification-link" href="{{ url_for('notifications') }}" aria-label="Notifications"><svg class="bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Notifications</span>{% if unread_notifications %}<b>{{ unread_notifications }}</b>{% endif %}</a><button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark theme"><span aria-hidden="true">☾</span><span data-theme-label>Dark mode</span></button>
   <div class="topbar-account"><div class="account-meta"><strong class="account-name">{{ session.get('display_name') }}</strong><span class="account-role">{{ session.get('role')|title }}</span></div>
     <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ session.get('csrf') }}"><button class="button button-quiet">Sign out</button></form>
-  </div>
+  </div></div>
 </header>
 <div class="app-layout">
   <aside class="sidebar">
     <p class="nav-heading">WORKSPACE</p>
-    <a href="{{ url_for('index') }}" class="nav-link {{ 'active' if request.path == url_for('index') or request.path == url_for('admin_home') else '' }}"><span class="nav-icon">⌂</span>Overview</a>
+    <a href="{{ url_for('employee_home') if session.get('role') == 'standard' else url_for('index') }}" class="nav-link {{ 'active' if request.path == url_for('employee_home') or request.path == url_for('admin_home') else '' }}"><span class="nav-icon">⌂</span>Overview</a>
     {% if session.get('role') in ['admin','hr','reviewer'] %}
       <p class="nav-heading">{{ session.get('role')|upper }} TOOLS</p>
       {% for key,cfg in nav_entities.items() %}<a href="{{ url_for('entity_list',entity=key) }}" class="nav-link {{ 'active' if request.path == url_for('entity_list',entity=key) else '' }}"><span class="nav-icon">{{ loop.index }}</span>{{ cfg.table.replace('_',' ').title() }}</a>{% endfor %}
     {% else %}
       <p class="nav-heading">MY SPACE</p>
       <a href="{{ url_for('my_profile') }}" class="nav-link {{ 'active' if request.path == url_for('my_profile') else '' }}"><span class="nav-icon">P</span>My profile</a>
-      <a href="{{ url_for('my_profile') }}#evaluations" class="nav-link"><span class="nav-icon">E</span>Evaluations</a>
-      <a href="{{ url_for('my_profile') }}#goals" class="nav-link"><span class="nav-icon">G</span>Goals</a>
+      <a href="{{ url_for('my_profile_section',section='evaluations') }}" class="nav-link {{ 'active' if request.path == url_for('my_profile_section',section='evaluations') else '' }}"><span class="nav-icon">E</span>Evaluations</a>
+      <a href="{{ url_for('my_profile_section',section='goals') }}" class="nav-link {{ 'active' if request.path == url_for('my_profile_section',section='goals') else '' }}"><span class="nav-icon">G</span>Goals</a>
+      <a href="{{ url_for('my_leave_requests') }}" class="nav-link {{ 'active' if request.path == url_for('my_leave_requests') else '' }}"><span class="nav-icon">L</span>Leave requests</a>
     {% endif %}
     <div class="sidebar-note"><span class="sidebar-note-mark">✳</span><p>Progress grows with thoughtful feedback.</p></div>
+    {% if session.get('role') in ['admin','hr','reviewer'] %}<p class="nav-heading">TEAM REQUESTS</p><a href="{{ url_for('manage_leave_requests') }}" class="nav-link {{ 'active' if request.path == url_for('manage_leave_requests') else '' }}"><span class="nav-icon">L</span>Leave requests</a>{% endif %}
   </aside>
 {% endif %}
 <main class="{{ 'app-main' if session.get('user_id') else 'public-main' }}">
@@ -36,6 +40,7 @@
   {% block content %}{% endblock %}
 </main>
 {% if session.get('user_id') %}</div>{% endif %}
+{% if not session.get('user_id') %}<button class="theme-toggle theme-toggle-floating" type="button" data-theme-toggle aria-label="Switch to dark theme"><span aria-hidden="true">☾</span><span data-theme-label>Dark mode</span></button>{% endif %}
 <script>
 document.querySelectorAll('[data-filter-toolbar]').forEach((toolbar) => {
   const table = document.getElementById(toolbar.dataset.filterToolbar);
@@ -57,6 +62,30 @@ document.querySelectorAll('[data-filter-toolbar]').forEach((toolbar) => {
   search?.addEventListener('input', filterRows);
   status?.addEventListener('change', filterRows);
 });
+</script>
+<script>
+(() => {
+  const key = 'peopleframe-theme';
+  const buttons = [...document.querySelectorAll('[data-theme-toggle]')];
+  const apply = (theme) => {
+    document.body.dataset.theme = theme;
+    buttons.forEach((button) => {
+      const dark = theme === 'dark';
+      button.setAttribute('aria-pressed', String(dark));
+      button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      const label = button.querySelector('[data-theme-label]');
+      if (label) label.textContent = dark ? 'Light mode' : 'Dark mode';
+      const icon = button.querySelector('[aria-hidden="true"]');
+      if (icon) icon.textContent = dark ? '☀' : '☾';
+    });
+  };
+  apply(localStorage.getItem(key) === 'dark' ? 'dark' : 'light');
+  buttons.forEach((button) => button.addEventListener('click', () => {
+    const next = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem(key, next);
+    apply(next);
+  }));
+})();
 </script>
 </body>
 </html>

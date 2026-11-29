@@ -14,6 +14,9 @@ CMPE341 Database Design and Management project for Fall 2026. The application is
 - User authentication with hashed passwords
 - Four roles with different permissions: Admin, HR Manager, Reviewer, and Standard Employee
 - Department, employee, evaluation period, criterion, evaluation, and goal management
+- Separate employee overview, profile, evaluation, goal, and leave-request screens
+- Leave requests can be reviewed by authorized managers; decisions appear in the employee notification inbox
+- Persistent light/dark theme preference and unread notification count
 - PostgreSQL schema with constraints and sample data
 - Docker Compose setup for the web application and database
 
@@ -24,7 +27,7 @@ CMPE341 Database Design and Management project for Fall 2026. The application is
 | Admin | Manage all supported records |
 | HR Manager | Manage departments, employees, periods, and criteria; view evaluations and goals |
 | Reviewer | View direct reports and reference records; create or update evaluations and goals for direct reports |
-| Standard Employee | View their own profile, evaluation summaries, and goals |
+| Standard Employee | View their own profile, evaluation summaries, and goals; request leave and see decisions in notifications |
 
 The interface does not include evaluation score editing or account management.
 
@@ -63,6 +66,8 @@ These are sample credentials for the coursework application. Passwords are store
 For a local DBeaver connection, use Host `localhost`, Port `5433`, Database `performance_db`, Username `performance_app`, and the password configured by `DB_PASSWORD`. PostgreSQL is bound to `127.0.0.1:5433` for local access and should not be exposed publicly.
 
 For an existing database volume created by an earlier project version, the migration scripts in `db/` add the role accounts and update demo password hashes without deleting records. `db/init.sql` is used automatically for a new, empty database volume.
+
+The application also creates its notification and leave-request tables automatically when an existing database is first used after upgrading. New database volumes create them from `db/init.sql`.
 
 ## Cloud deployment
 

@@ -1,23 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="dashboard-topline"><div><p class="eyebrow">MY SPACE · EMPLOYEE {{ employee[0] }}</p><h1>My performance profile</h1><p class="page-subtitle">Your feedback and growth, all in one place.</p></div></div>
+{% if view == 'overview' %}
+<div class="dashboard-topline"><div><p class="eyebrow">MY SPACE · EMPLOYEE {{ employee[0] }}</p><h1>My profile</h1><p class="page-subtitle">A quick overview of your work and development.</p></div></div>
 <section class="profile-hero"><div class="profile-avatar">{{ employee[1][0] }}{{ employee[2][0] }}</div><div class="profile-main"><h2>{{ employee[1] }} {{ employee[2] }}</h2><p>{{ employee[4] }} <span>·</span> {{ employee[7] }}</p><div class="profile-details"><span>{{ employee[3] }}</span><span>Hired {{ employee[5] }}</span><span class="status-chip {{ employee[6]|lower|replace('_','-') }}">{{ employee[6]|replace('_',' ')|title }}</span></div></div><div class="profile-id">EMPLOYEE ID<strong>{{ employee[0] }}</strong></div></section>
-<section class="profile-stats">
-  <article class="mini-stat"><span>Evaluation cycles</span><strong>{{ evaluations|length }}</strong><small>Available in your profile</small></article>
-  <article class="mini-stat"><span>Average score</span><strong>{{ profile_average if profile_average is not none else '—' }}<small class="score-denom">{% if profile_average is not none %} / 5{% endif %}</small></strong><small>Across completed reviews</small></article>
-  <article class="mini-stat"><span>Goal progress</span><strong>{{ goal_average }}<small class="score-denom">%</small></strong><small>Average completion</small></article>
-</section>
-<section class="card chart-card" id="evaluations">
-  <div class="section-heading"><div><p class="eyebrow">YOUR REVIEW HISTORY</p><h2>Performance over time</h2></div><span class="chart-legend"><i></i>Average score · 5</span></div>
-  {% if evaluations %}<div class="score-chart" role="img" aria-label="Average evaluation scores by review period">
-    {% for r in evaluations %}<div class="chart-column"><div class="chart-track"><div class="chart-bar" style="height: {{ ((r[3] or 0) * 18)|int }}px"></div></div><strong>{{ r[3] if r[3] is not none else '—' }}</strong><span>{{ r[0] }}</span></div>{% endfor %}
-  </div>{% else %}<div class="empty-state"><span>◷</span><p>Your evaluation history will appear here when a review is recorded.</p></div>{% endif %}
-  <div class="scroll"><table><thead><tr><th>Period</th><th>Status</th><th>Submitted</th><th>Mean score / 5</th></tr></thead><tbody>
-    {% for r in evaluations %}<tr><td>{{ r[0] }}</td><td><span class="status-chip {{ r[1]|lower|replace('_','-') }}">{{ r[1]|replace('_',' ')|title }}</span></td><td>{{ r[2] if r[2] is not none else '—' }}</td><td><strong class="score-value">{{ r[3] if r[3] is not none else '—' }}</strong></td></tr>{% else %}<tr><td colspan="4" class="empty-row">No evaluations recorded.</td></tr>{% endfor %}
-  </tbody></table></div>
-</section>
-<section class="card goals-card" id="goals">
-  <div class="section-heading"><div><p class="eyebrow">YOUR DEVELOPMENT PLAN</p><h2>Goals</h2></div><span class="goal-count">{{ goals|length }} total</span></div>
-  <div class="goal-list">{% for goal in goals %}<article class="goal-row"><div class="goal-row-main"><div><h3>{{ goal[0] }}</h3><p>Target {{ goal[3] }}</p></div><span class="status-chip {{ goal[2]|lower|replace('_','-') }}">{{ goal[2]|replace('_',' ')|title }}</span></div><div class="progress-line"><span style="width: {{ goal[1] }}%"></span></div><div class="goal-progress-label"><span>Progress</span><strong>{{ goal[1] }}%</strong></div></article>{% else %}<div class="empty-state"><span>✳</span><p>Your goals will appear here when they are assigned.</p></div>{% endfor %}</div>
-</section>
+<section class="profile-stats"><article class="mini-stat"><span>Evaluation cycles</span><strong>{{ evaluations|length }}</strong><small>See your review history</small></article><article class="mini-stat"><span>Average score</span><strong>{{ profile_average if profile_average is not none else '—' }}<small class="score-denom">{% if profile_average is not none %} / 5{% endif %}</small></strong><small>Across submitted reviews</small></article><article class="mini-stat"><span>Goal progress</span><strong>{{ goal_average }}<small class="score-denom">%</small></strong><small>Average completion</small></article></section>
+<div class="employee-shortcuts"><a href="{{ url_for('my_profile_section',section='evaluations') }}">View evaluations <span>→</span></a><a href="{{ url_for('my_profile_section',section='goals') }}">View goals <span>→</span></a><a href="{{ url_for('my_leave_requests') }}">My leave requests <span>→</span></a></div>
+{% elif view == 'evaluations' %}
+<div class="dashboard-topline"><div><p class="eyebrow">MY SPACE · EMPLOYEE {{ employee[0] }}</p><h1>Evaluations</h1><p class="page-subtitle">Review your feedback and progress over time.</p></div></div>
+<section class="card chart-card"><div class="section-heading"><div><p class="eyebrow">YOUR REVIEW HISTORY</p><h2>Performance over time</h2></div><span class="chart-legend"><i></i>Average score · 5</span></div>
+{% if evaluations %}<div class="score-chart" role="img" aria-label="Average evaluation scores by review period">{% for r in evaluations %}<div class="chart-column"><div class="chart-track"><div class="chart-bar" style="height: {{ ((r[3] or 0) * 18)|int }}px"></div></div><strong>{{ r[3] if r[3] is not none else '—' }}</strong><span>{{ r[0] }}</span></div>{% endfor %}</div>{% else %}<div class="empty-state"><span>◷</span><p>Your evaluation history will appear here when a review is recorded.</p></div>{% endif %}
+<div class="scroll"><table><thead><tr><th>Period</th><th>Status</th><th>Submitted</th><th>Mean score / 5</th></tr></thead><tbody>{% for r in evaluations %}<tr><td>{{ r[0] }}</td><td><span class="status-chip {{ r[1]|lower|replace('_','-') }}">{{ r[1]|replace('_',' ')|title }}</span></td><td>{{ r[2] if r[2] is not none else '—' }}</td><td><strong class="score-value">{{ r[3] if r[3] is not none else '—' }}</strong></td></tr>{% else %}<tr><td colspan="4" class="empty-row">No evaluations recorded.</td></tr>{% endfor %}</tbody></table></div></section>
+{% elif view == 'goals' %}
+<div class="dashboard-topline"><div><p class="eyebrow">MY SPACE · EMPLOYEE {{ employee[0] }}</p><h1>My goals</h1><p class="page-subtitle">Track your development goals and completion progress.</p></div><span class="goal-count">{{ goals|length }} total</span></div>
+<section class="card goals-card"><div class="section-heading"><div><p class="eyebrow">YOUR DEVELOPMENT PLAN</p><h2>Goals</h2></div></div><div class="goal-list">{% for goal in goals %}<article class="goal-row"><div class="goal-row-main"><div><h3>{{ goal[0] }}</h3><p>Target {{ goal[3] }}</p></div><span class="status-chip {{ goal[2]|lower|replace('_','-') }}">{{ goal[2]|replace('_',' ')|title }}</span></div><div class="progress-line"><span style="width: {{ goal[1] }}%"></span></div><div class="goal-progress-label"><span>Progress</span><strong>{{ goal[1] }}%</strong></div></article>{% else %}<div class="empty-state"><span>✳</span><p>Your goals will appear here when they are assigned.</p></div>{% endfor %}</div></section>
+{% endif %}
 {% endblock %}

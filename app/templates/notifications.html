@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Notifications · PeopleFrame{% endblock %}{% block content %}
+<div class="dashboard-topline"><div><p class="eyebrow">YOUR INBOX</p><h1>Notifications</h1><p class="page-subtitle">Updates about your leave requests and workspace activity.</p></div></div>
+<section class="card notification-list">{% for item in notifications %}<article class="notification-card"><span class="notification-dot {{ item[2] }}">{% if item[2] == 'leave' %}L{% else %}✳{% endif %}</span><div><h2>{{ item[0] }}</h2><p>{{ item[1] }}</p><small>{{ item[3].strftime('%b %d, %Y · %H:%M') }}</small></div></article>{% else %}<div class="empty-state"><span>♧</span><p>You’re all caught up. New updates will appear here.</p></div>{% endfor %}</section>
+{% endblock %}
